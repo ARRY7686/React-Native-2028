@@ -1,5 +1,7 @@
 
 import React, { useState } from 'react';
+import { supabase } from '../../../utils/supabase';
+import { useEffect } from 'react';
 
 import {
   View,
@@ -22,6 +24,24 @@ import {useRouter} from 'expo-router'
 
 export default function HomeScreen() {
    const router = useRouter()
+
+   const fetchCategories = async () => {
+
+    const { data, error } = await supabase
+      .from("category")
+      .select("*");
+
+    if (error) {
+      console.log("Error:", error.message);
+      return;
+    }
+
+    console.log("Categories:", data);
+  };
+
+  useEffect(() => {
+    fetchCategories();
+  }, []);
 
 
   // Search state
