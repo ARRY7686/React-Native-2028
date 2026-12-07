@@ -4,3 +4,4 @@ export type CartItem = {
   product: Product;
   count: number;
 };
+
