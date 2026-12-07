@@ -41,3 +41,78 @@ Open it with Expo Go on a phone, or press `a` / `i` for an emulator/simulator.
 - `src/components/ProductCard.tsx` takes `product` and `onAdd` props and shows the image, name (max 2 lines), pack size, price and an ADD button.
 - The category screen uses `products.filter(product => product.categoryId === id)` and renders the cards with `ScrollView` + `map`.
 - ADD shows a product-specific "coming soon" alert. There is no cart state.
+
+## Assignment 5: FlatList catalogue
+
+- The category screen renders products with a `FlatList`: `data`, `renderItem={({ item }) => ...}`, `keyExtractor={(item) => item.id}`, `numColumns={2}` and `columnWrapperStyle` for the two-card rows.
+- `ListHeaderComponent` shows the category name and item count.
+- `ListEmptyComponent` shows "No items here yet" for a valid category with zero products.
+- An unknown ID shows a separate "Category not found" view outside the list.
+
+### Navigation flow
+
+```text
+Root Stack (src/app/_layout.tsx)
+├── (tabs)  Native tabs
+│   ├── Home     /          search + category grid
+│   └── Explore  /explore
+└── category/[id]  /category/1 ... /category/5
+        ├── valid ID with products  -> FlatList of ProductCards
+        ├── valid ID, no products   -> ListEmptyComponent
+        └── unknown ID (e.g. 999)   -> "Category not found"
+```
+
+Home -> tap a category card -> `router.push('/category/[id]')` -> Back returns to Home.
+
+### Folder tree
+
+```text
+src/
+  app/
+    _layout.tsx          root Stack
+    (tabs)/
+      _layout.tsx        native tabs
+      index.tsx          Home
+      explore.tsx        Explore (template)
+    category/
+      [id].tsx           category products
+  components/
+    CategoryCard.tsx
+    ProductCard.tsx
+  data/
+    categories.ts
+    products.ts
+```
+
+### TypeScript models
+
+```ts
+type Category = { id: string; name: string; image: string };
+
+type Product = {
+  id: string;
+  categoryId: string; // refers to Category.id
+  name: string;
+  price: number;      // shown as ₹ in the UI
+  quantity: string;   // pack size, not a cart count
+  image: string;
+};
+```
+
+### Test scenarios
+
+| Scenario | Expected |
+|---|---|
+| Open the app | Home shows the header, search box and 5 category cards |
+| Type in search | Clear (✕) button and "Searching for: ..." appear; ✕ empties the box |
+| Tap each category | Opens that category with the right title and only its products |
+| Tap ADD | Alert names that product; no cart |
+| Open `/category/999` | "Category not found", no crash |
+| Valid category with no products (temporarily set `categoryProducts` to `[]`) | "No items here yet" |
+| Back / tabs | Back returns to Home; Home and Explore tabs still switch |
+
+### Screenshots
+
+| Category (Bottles) | Unknown category |
+|---|---|
+| ![Category](screenshots/category.png) | ![Not found](screenshots/not-found.png) |
