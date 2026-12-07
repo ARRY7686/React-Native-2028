@@ -5,8 +5,8 @@ import { Alert, FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ProductCard from '@/components/ProductCard';
-import { categories, type Category } from '@/data/categories';
-import { products, type Product } from '@/data/products';
+import type { Category } from '@/types/category';
+import type { Product } from '@/types/product';
 
 export default function CategoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -23,18 +23,17 @@ export default function CategoryScreen() {
     setCategoryProducts([]);
     async function load() {
       if (!supabase) {
-        setCategory(categories.find(item => item.id === id));
-        setCategoryProducts(products.filter(item => item.category_id === id));
+        setError('Supabase is not configured. Check your .env file.');
         setLoading(false);
         return;
       }
       const [categoryResult, productResult] = await Promise.all([
-        supabase.from('categories').select('id,name,image').eq('id', id).maybeSingle(),
+        supabase.from('category').select('id,name,image').eq('id', id).maybeSingle(),
         supabase.from('products').select('id,name,image,category_id,quantity,price').eq('category_id', id),
       ]);
       if (!active) return;
-      const failure = categoryResult.error ?? productResult.error;
-      if (failure) setError(failure.message);
+      if (categoryResult.error) setError(`Category: ${categoryResult.error.message}`);
+      else if (productResult.error) setError(`Products: ${productResult.error.message}`);
       else {
         const row = categoryResult.data;
         setCategory(row ? { ...row, id: String(row.id) } : undefined);
@@ -48,6 +47,14 @@ export default function CategoryScreen() {
     return () => { active = false; };
   }, [id]);
 
+  // Pad only the UI list, never the actual products from Supabase.
+  const gridItems: { key: string; product: Product | null }[] =
+    categoryProducts.map(product => ({ key: `product-${product.id}`, product }));
+
+  if (gridItems.length % 2 !== 0) {
+    gridItems.push({ key: 'empty-column', product: null });
+  }
+
   const handleAdd = (product: Product) => {
     Alert.alert('Coming soon', `Cart functionality for ${product.name} is coming next!`);
   };
@@ -58,8 +65,8 @@ export default function CategoryScreen() {
 
       {loading ? <Text style={styles.emptyText}>Loading products...</Text> : error ? <Text style={styles.emptyText}>{error}</Text> : category ? (
         <FlatList
-          data={categoryProducts}
-          keyExtractor={(item) => item.id}
+          data={gridItems}
+          keyExtractor={(item) => item.key}
           numColumns={2}
           columnWrapperStyle={styles.row}
           contentContainerStyle={styles.listContent}
@@ -73,7 +80,9 @@ export default function CategoryScreen() {
           }
           renderItem={({ item }) => (
             <View style={styles.productWrapper}>
-              <ProductCard product={item} onAdd={handleAdd} />
+              {item.product && (
+                <ProductCard product={item.product} onAdd={handleAdd} />
+              )}
             </View>
           )}
           ListEmptyComponent={
@@ -123,6 +132,7 @@ const styles = StyleSheet.create({
   },
   productWrapper: {
     flex: 1,
+    minWidth: 0,
   },
   emptyText: {
     color: '#6B7280',
