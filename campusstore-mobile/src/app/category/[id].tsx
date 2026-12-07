@@ -1,23 +1,36 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import ProductCard from '@/components/ProductCard';
 import { categories } from '@/data/categories';
+import { products, type Product } from '@/data/products';
 
 export default function CategoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const category = categories.find((item) => item.id === id);
+  const categoryProducts = products.filter((product) => product.categoryId === id);
+
+  const handleAdd = (product: Product) => {
+    Alert.alert('Coming soon', `Cart for ${product.name} is coming soon!`);
+  };
 
   return (
     <View style={styles.container}>
       <Stack.Screen options={{ title: category?.name ?? 'Category' }} />
       {category ? (
-        <View style={styles.content}>
+        <ScrollView contentContainerStyle={styles.listContent}>
           <Text style={styles.heading}>{category.name}</Text>
-          <Text style={styles.subText}>Category ID: {category.id}</Text>
-          <Text style={styles.placeholder}>Products coming next!</Text>
-        </View>
+          <Text style={styles.subText}>{categoryProducts.length} items available</Text>
+          <View style={styles.grid}>
+            {categoryProducts.map((product) => (
+              <View key={product.id} style={styles.productWrapper}>
+                <ProductCard product={product} onAdd={handleAdd} />
+              </View>
+            ))}
+          </View>
+        </ScrollView>
       ) : (
-        <View style={styles.content}>
+        <View style={styles.notFound}>
           <Text style={styles.heading}>Category not found</Text>
           <Text style={styles.subText}>
             No category matches ID &quot;{id}&quot;. Go back to Home and pick one.
@@ -33,7 +46,11 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#F1F5F9',
   },
-  content: {
+  listContent: {
+    padding: 16,
+    paddingBottom: 32,
+  },
+  notFound: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -45,14 +62,19 @@ const styles = StyleSheet.create({
     color: '#0F172A',
   },
   subText: {
-    marginTop: 8,
+    marginTop: 6,
     fontSize: 14,
     color: '#475569',
-    textAlign: 'center',
   },
-  placeholder: {
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     marginTop: 16,
-    fontSize: 16,
-    color: '#1E3A8A',
+    marginHorizontal: -6,
+    rowGap: 12,
+  },
+  productWrapper: {
+    width: '50%',
+    paddingHorizontal: 6,
   },
 });

@@ -34,3 +34,10 @@ Open it with Expo Go on a phone, or press `a` / `i` for an emulator/simulator.
 - Tapping a category calls `router.push({ pathname: '/category/[id]', params: { id } })`.
 - `src/app/category/[id].tsx` reads `id` with `useLocalSearchParams`, finds the category with `categories.find`, and sets the header title to `category?.name ?? 'Category'`.
 - An unknown ID (for example `/category/999`) shows "Category not found" instead of crashing. Back returns to Home.
+
+## Assignment 4: Products and reusable product cards
+
+- `src/data/products.ts` exports the `Product` type and 14 campus products (2-3 per category). Each `categoryId` matches a real `Category.id`; `price` is a number and the UI adds ₹.
+- `src/components/ProductCard.tsx` takes `product` and `onAdd` props and shows the image, name (max 2 lines), pack size, price and an ADD button.
+- The category screen uses `products.filter(product => product.categoryId === id)` and renders the cards with `ScrollView` + `map`.
+- ADD shows a product-specific "coming soon" alert. There is no cart state.
