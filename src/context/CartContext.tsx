@@ -1,51 +1,100 @@
-import { createContext, ReactNode, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useState,
+  type ReactNode,
+} from 'react';
 
-import { CartItem } from "@/types/cart";
-import { Product } from "@/types/product";
+import type { CartItem } from '@/types/cart';
+import type { Product } from '@/types/product';
 
 type CartContextType = {
   cartItems: CartItem[];
   addToCart: (product: Product) => void;
+  decrementQuantity: (productId: string) => void;
+  getProductCount: (productId: string) => number;
 };
 
-const CartContext = createContext<CartContextType | undefined>(undefined);
+const CartContext = createContext<
+  CartContextType | undefined
+>(undefined);
 
-type CartProviderProps = {
+export function CartProvider({
+  children,
+}: {
   children: ReactNode;
-};
-
-export const CartProvider = ({ children }: CartProviderProps) => {
-  //
+}) {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
 
-  // addToCart - Add Product in CartItems
-  // Increase the quantity of the same Product if added do not add it fresh
-  // Add New product if a new Item is clicked
-  // keep a count of units added
-  // On going down from quantity 1 remove the product
-  // aslo maintain keep the list synced
-
+  // Add a new product or increment its count
   const addToCart = (product: Product) => {
     setCartItems((prev) => {
-      const existingItem = prev.find((item) => item.product.id === product.id);
+      const existingItem = prev.find(
+        (item) => item.product.id === product.id
+      );
 
       if (existingItem) {
         return prev.map((item) =>
           item.product.id === product.id
             ? { ...item, count: item.count + 1 }
-            : item,
+            : item
         );
       }
 
-      // New product
-
-      return [...prev, { product, count: 1 }];
+      return [
+        ...prev,
+        {
+          product,
+          count: 1,
+        },
+      ];
     });
   };
 
+  // NEW: Decrease quantity or remove product
+  const decrementQuantity = (productId: string) => {
+    setCartItems((prev) =>
+      prev
+        .map((item) =>
+          item.product.id === productId
+            ? { ...item, count: item.count - 1 }
+            : item
+        )
+        .filter((item) => item.count > 0)
+    );
+  };
+
+  // NEW: Get current product count
+  const getProductCount = (productId: string) => {
+    const item = cartItems.find(
+      (item) => item.product.id === productId
+    );
+
+    return item?.count ?? 0;
+  };
+
   return (
-    <CartContext.Provider value={{ cartItems, addToCart }}>
+    <CartContext.Provider
+      value={{
+        cartItems,
+        addToCart,
+        decrementQuantity,
+        getProductCount,
+      }}
+    >
       {children}
     </CartContext.Provider>
   );
-};
+}
+
+export function useCart() {
+  const context = useContext(CartContext);
+
+  if (!context) {
+    throw new Error(
+      'useCart must be used within a CartProvider'
+    );
+  }
+
+  return context;
+}
