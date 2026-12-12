@@ -116,3 +116,21 @@ type Product = {
 | Category (Bottles) | Unknown category |
 |---|---|
 | ![Category](screenshots/category.png) | ![Not found](screenshots/not-found.png) |
+
+## Assignment 6: Supabase database
+
+The schema lives in [`database/schema.sql`](database/schema.sql). It is run once in the SQL Editor of a new Supabase project; Data API is on and RLS is enabled on both tables.
+
+```text
+category (1) ──< products (many)
+
+category: id (identity PK), name (unique, not null), image (not null), created_at
+products: id (identity PK), name, category_id (FK -> category.id), quantity, price (numeric >= 0),
+          image, stock (>= 0, default 0), is_available (default true), created_at
+```
+
+- One category has many products; each product belongs to exactly one category through `category_id`.
+- The foreign key uses `ON DELETE RESTRICT`, so a category that still has products cannot be deleted, and a product cannot point at a missing category.
+- `price` is numeric with a `CHECK (price >= 0)`; `quantity` is the pack size text (`750 ml`), not stock.
+- The commented tests at the end of `schema.sql` (negative price, unknown category, missing image, deleting a used category) must all fail.
+- RLS is enabled with no write policies. The app still uses the local arrays at this milestone.
