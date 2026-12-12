@@ -1,15 +1,87 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Alert, FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ProductCard from '@/components/ProductCard';
-import { categories } from '@/data/categories';
-import { products, type Product } from '@/data/products';
+import type { Category } from '@/types/category';
+import type { Product } from '@/types/product';
+import { supabase } from '../../../utils/supabase';
+
+// One grid cell: a real product, or a layout-only empty cell for odd counts.
+type GridItem = { key: string; product: Product | null };
 
 export default function CategoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const category = categories.find((item) => item.id === id);
-  const categoryProducts = products.filter((product) => product.categoryId === id);
+
+  const [category, setCategory] = useState<Category | null>(null);
+  const [categoryProducts, setCategoryProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  // Load the category and its products whenever the route ID changes.
+  useEffect(() => {
+    let active = true; // ignore responses for an old ID or after unmount
+    setLoading(true);
+    setError('');
+    setCategory(null);
+    setCategoryProducts([]);
+
+    async function load() {
+      if (!supabase) {
+        setError('Supabase is not configured. Add your project URL and publishable key to .env.');
+        setLoading(false);
+        return;
+      }
+      // A non-numeric ID can never match a bigint id: treat it as not found.
+      if (!/^\d+$/.test(id ?? '')) {
+        setLoading(false);
+        return;
+      }
+
+      const [categoryResult, productResult] = await Promise.all([
+        supabase.from('category').select('id,name,image').eq('id', id).maybeSingle(),
+        supabase
+          .from('products')
+          .select('id,name,image,category_id,quantity,price')
+          .eq('category_id', id)
+          .order('id'),
+      ]);
+      if (!active) return;
+
+      if (categoryResult.error) {
+        setError(`Could not load category: ${categoryResult.error.message}`);
+      } else if (productResult.error) {
+        setError(`Could not load products: ${productResult.error.message}`);
+      } else {
+        const row = categoryResult.data;
+        setCategory(row ? { ...row, id: String(row.id) } : null);
+        setCategoryProducts(
+          (productResult.data ?? []).map((item) => ({
+            ...item,
+            id: String(item.id),
+            category_id: String(item.category_id),
+            price: Number(item.price),
+          })),
+        );
+      }
+      setLoading(false);
+    }
+
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  // Pad the UI list only; the empty cell is never a database product.
+  const gridItems: GridItem[] = categoryProducts.map((product) => ({
+    key: `product-${product.id}`,
+    product,
+  }));
+  if (gridItems.length % 2 !== 0) {
+    gridItems.push({ key: 'empty-cell', product: null });
+  }
 
   const handleAdd = (product: Product) => {
     Alert.alert('Coming soon', `Cart for ${product.name} is coming soon!`);
@@ -18,10 +90,20 @@ export default function CategoryScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
       <Stack.Screen options={{ title: category?.name ?? 'Category' }} />
-      {category ? (
+      {loading ? (
+        <View style={styles.centered}>
+          <Text style={styles.statusText}>Loading products...</Text>
+        </View>
+      ) : error ? (
+        <View style={styles.centered}>
+          <Text style={styles.notFoundEmoji}>⚠️</Text>
+          <Text style={styles.heading}>Something went wrong</Text>
+          <Text style={styles.notFoundText}>{error}</Text>
+        </View>
+      ) : category ? (
         <FlatList
-          data={categoryProducts}
-          keyExtractor={(item) => item.id}
+          data={gridItems}
+          keyExtractor={(item) => item.key}
           numColumns={2}
           columnWrapperStyle={styles.row}
           contentContainerStyle={styles.listContent}
@@ -35,7 +117,7 @@ export default function CategoryScreen() {
           }
           renderItem={({ item }) => (
             <View style={styles.productWrapper}>
-              <ProductCard product={item} onAdd={handleAdd} />
+              {item.product && <ProductCard product={item.product} onAdd={handleAdd} />}
             </View>
           )}
           ListEmptyComponent={
@@ -50,7 +132,7 @@ export default function CategoryScreen() {
           }
         />
       ) : (
-        <View style={styles.notFound}>
+        <View style={styles.centered}>
           <Text style={styles.notFoundEmoji}>🔍</Text>
           <Text style={styles.heading}>Category not found</Text>
           <Text style={styles.notFoundText}>
@@ -66,6 +148,16 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#F1F5F9',
+  },
+  centered: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  statusText: {
+    fontSize: 15,
+    color: '#475569',
   },
   listContent: {
     paddingHorizontal: 16,
@@ -87,11 +179,12 @@ const styles = StyleSheet.create({
     color: '#475569',
   },
   row: {
-    justifyContent: 'space-between',
+    gap: 12,
     marginBottom: 12,
   },
   productWrapper: {
-    width: '48%',
+    flex: 1,
+    minWidth: 0,
   },
   emptyState: {
     alignItems: 'center',
@@ -114,12 +207,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#475569',
     textAlign: 'center',
-  },
-  notFound: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
   },
   notFoundEmoji: {
     fontSize: 40,

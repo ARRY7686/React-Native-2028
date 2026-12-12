@@ -2,13 +2,23 @@
 
 A campus-essentials browsing app built with Expo, React Native and TypeScript: stationery, snacks, study gear, bottles and room essentials.
 
-## Run
+## Setup and run
 
-```bash
-cd campusstore-mobile
-npm install
-npx expo start
-```
+1. Create your own Supabase project and run, in the SQL Editor, `database/schema.sql`, then `database/seed.sql`, then `database/permissions.sql` (see A6-A8 below).
+2. Copy `.env.example` to `.env` and fill in your project URL and **publishable** key:
+
+   ```env
+   EXPO_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+   EXPO_PUBLIC_SUPABASE_KEY=sb_publishable_...
+   ```
+
+3. Install and start:
+
+   ```bash
+   cd campusstore-mobile
+   npm install
+   npx expo start -c
+   ```
 
 Open it with Expo Go on a phone, or press `a` / `i` for an emulator/simulator.
 
@@ -49,7 +59,7 @@ Open it with Expo Go on a phone, or press `a` / `i` for an emulator/simulator.
 - `ListEmptyComponent` shows "No items here yet" for a valid category with zero products.
 - An unknown ID shows a separate "Category not found" view outside the list.
 
-### Navigation flow
+### Navigation flow (at A5)
 
 ```text
 Root Stack (src/app/_layout.tsx)
@@ -64,7 +74,7 @@ Root Stack (src/app/_layout.tsx)
 
 Home -> tap a category card -> `router.push('/category/[id]')` -> Back returns to Home.
 
-### Folder tree
+### Folder tree (at A5)
 
 ```text
 src/
@@ -84,7 +94,7 @@ src/
     products.ts
 ```
 
-### TypeScript models
+### TypeScript models (at A5)
 
 ```ts
 type Category = { id: string; name: string; image: string };
@@ -99,7 +109,7 @@ type Product = {
 };
 ```
 
-### Test scenarios
+### Test scenarios (at A5)
 
 | Scenario | Expected |
 |---|---|
@@ -111,7 +121,7 @@ type Product = {
 | Valid category with no products (temporarily set `categoryProducts` to `[]`) | "No items here yet" |
 | Back / tabs | Back returns to Home; Home and Explore tabs still switch |
 
-### Screenshots
+### Screenshots (A5, local data)
 
 | Category (Bottles) | Unknown category |
 |---|---|
@@ -155,3 +165,71 @@ products: id (identity PK), name, category_id (FK -> category.id), quantity, pri
 - `Category` now lives in `src/types/category.ts`.
 - Home fetches `id,name,image` from `category` once per mount in `useEffect`, converts IDs to strings for navigation, and ignores late responses after unmount. It shows loading, error and "No categories available yet." states, and still renders the same `CategoryCard` grid, search preview and navigation.
 - **Known limitation at this checkpoint:** the category screen still uses the local A5 product arrays. Their IDs `1`-`5` match the IDs a fresh `seed.sql` run generates. A10 removes them.
+
+## Assignment 10: Live product catalogue
+
+All categories and products now come from Supabase; `src/data/` has been deleted.
+
+- `src/app/category/[id].tsx` reads the route `id` and runs two independent queries together with `Promise.all`: the category (`.eq('id', id).maybeSingle()`) and its products (`.eq('category_id', id)`). It refetches when `id` changes, clears the previous category's data first, and ignores responses that arrive after the ID changed or the screen closed.
+- IDs are converted to strings and `price` to a number. `Product` lives in `src/types/product.ts` and uses `category_id`.
+- States: loading, request error, "Category not found" (unknown or non-numeric ID) and "No items here yet" (valid category with zero products) are all distinct.
+- Two-column `FlatList`: when the count is odd, a layout-only empty cell keeps the last card half-width. It is never a product, and the header count uses the real products.
+- ADD still shows a product-specific placeholder alert; there is no cart at this milestone.
+
+### Architecture
+
+```text
+Expo app (publishable key, anon role)
+  Home            -> supabase.from('category').select('id,name,image')
+  category/[id]   -> Promise.all([ category by id (maybeSingle), products by category_id ])
+        |
+        v  HTTPS Data API (PostgREST)
+Supabase Postgres
+  GRANT SELECT only  ->  RLS SELECT policies  ->  category, products (is_available = true)
+```
+
+### Folder tree
+
+```text
+campusstore-mobile/
+  database/   schema.sql, seed.sql, queries.sql, permissions.sql, api-tests.md
+  utils/      supabase.ts
+  src/
+    app/      _layout.tsx, (tabs)/{_layout,index,explore}.tsx, category/[id].tsx
+    components/ CategoryCard.tsx, ProductCard.tsx
+    types/    category.ts, product.ts
+  .env.example
+```
+
+### Schema relationship and models
+
+`category (1) ──< products (many)` through `products.category_id -> category.id` (see A6).
+
+```ts
+type Category = { id: string; name: string; image: string };
+type Product = { id: string; name: string; image: string; category_id: string; quantity: string; price: number };
+```
+
+### Security model
+
+- The app ships only the project URL and the publishable key. Both are public by design; requests run as `anon`.
+- Database privileges allow only `SELECT` on `category` and `products`; RLS policies limit products to `is_available = true`. Writes from the app or Postman with this key are denied.
+- The secret key and database password are never in the app or the repo. `.env` is git-ignored.
+
+### Test scenarios
+
+| Scenario | Expected |
+|---|---|
+| Open Home | 5 categories from Supabase (loading text first) |
+| No `.env` | Home and category screens show "Supabase is not configured" |
+| Network/request failure | Error message, distinct from empty or not found |
+| Tap each category | Only that category's products, title and real count |
+| Odd product count (3) | Last card stays half-width |
+| Add a temporary category with no products | "No items here yet"; delete it afterwards |
+| Open `/category/999` | "Category not found" |
+| Edit a product's name/price/image in Supabase, reopen the category | Shows the new value, no code change |
+| Insert a new product, reopen its category | New product appears |
+| Tap ADD | Product-specific "coming soon" alert |
+| Back, tabs, search preview | All still work |
+
+**Known limitation:** product and category images are external Unsplash URLs. If one is blocked or removed, its card shows the grey placeholder background; update the URL in Supabase to fix it.
