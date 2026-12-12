@@ -3,7 +3,9 @@ import { useEffect, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import FloatingCartBar from '@/components/FloatingCartBar';
 import ProductCard from '@/components/ProductCard';
+import { useCart } from '@/context/CartContext';
 import type { Category } from '@/types/category';
 import type { Product } from '@/types/product';
 import { supabase } from '../../../utils/supabase';
@@ -13,6 +15,7 @@ type GridItem = { key: string; product: Product | null };
 
 export default function CategoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { totalItems } = useCart();
 
   const [category, setCategory] = useState<Category | null>(null);
   const [categoryProducts, setCategoryProducts] = useState<Product[]>([]);
@@ -86,56 +89,63 @@ export default function CategoryScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
       <Stack.Screen options={{ title: category?.name ?? 'Category' }} />
-      {loading ? (
-        <View style={styles.centered}>
-          <Text style={styles.statusText}>Loading products...</Text>
-        </View>
-      ) : error ? (
-        <View style={styles.centered}>
-          <Text style={styles.notFoundEmoji}>⚠️</Text>
-          <Text style={styles.heading}>Something went wrong</Text>
-          <Text style={styles.notFoundText}>{error}</Text>
-        </View>
-      ) : category ? (
-        <FlatList
-          data={gridItems}
-          keyExtractor={(item) => item.key}
-          numColumns={2}
-          columnWrapperStyle={styles.row}
-          contentContainerStyle={styles.listContent}
-          ListHeaderComponent={
-            <View style={styles.header}>
-              <Text style={styles.heading}>{category.name}</Text>
-              <Text style={styles.subText}>
-                {categoryProducts.length} items available
-              </Text>
-            </View>
-          }
-          renderItem={({ item }) => (
-            <View style={styles.productWrapper}>
-              {item.product && <ProductCard product={item.product} />}
-            </View>
-          )}
-          ListEmptyComponent={
-            <View style={styles.emptyState}>
-              <Text style={styles.emptyEmoji}>📦</Text>
-              <Text style={styles.emptyTitle}>No items here yet</Text>
-              <Text style={styles.emptyText}>
-                The campus store hasn&apos;t stocked {category.name} yet. Check back
-                soon!
-              </Text>
-            </View>
-          }
-        />
-      ) : (
-        <View style={styles.centered}>
-          <Text style={styles.notFoundEmoji}>🔍</Text>
-          <Text style={styles.heading}>Category not found</Text>
-          <Text style={styles.notFoundText}>
-            No category matches ID &quot;{id}&quot;. Go back to Home and pick one.
-          </Text>
-        </View>
-      )}
+      {/* flex:1 area inside the bottom safe area; the cart bar floats over it */}
+      <View style={styles.content}>
+        {loading ? (
+          <View style={styles.centered}>
+            <Text style={styles.statusText}>Loading products...</Text>
+          </View>
+        ) : error ? (
+          <View style={styles.centered}>
+            <Text style={styles.notFoundEmoji}>⚠️</Text>
+            <Text style={styles.heading}>Something went wrong</Text>
+            <Text style={styles.notFoundText}>{error}</Text>
+          </View>
+        ) : category ? (
+          <FlatList
+            data={gridItems}
+            keyExtractor={(item) => item.key}
+            numColumns={2}
+            columnWrapperStyle={styles.row}
+            contentContainerStyle={[
+              styles.listContent,
+              totalItems > 0 && styles.listContentWithCartBar,
+            ]}
+            ListHeaderComponent={
+              <View style={styles.header}>
+                <Text style={styles.heading}>{category.name}</Text>
+                <Text style={styles.subText}>
+                  {categoryProducts.length} items available
+                </Text>
+              </View>
+            }
+            renderItem={({ item }) => (
+              <View style={styles.productWrapper}>
+                {item.product && <ProductCard product={item.product} />}
+              </View>
+            )}
+            ListEmptyComponent={
+              <View style={styles.emptyState}>
+                <Text style={styles.emptyEmoji}>📦</Text>
+                <Text style={styles.emptyTitle}>No items here yet</Text>
+                <Text style={styles.emptyText}>
+                  The campus store hasn&apos;t stocked {category.name} yet. Check back
+                  soon!
+                </Text>
+              </View>
+            }
+          />
+        ) : (
+          <View style={styles.centered}>
+            <Text style={styles.notFoundEmoji}>🔍</Text>
+            <Text style={styles.heading}>Category not found</Text>
+            <Text style={styles.notFoundText}>
+              No category matches ID &quot;{id}&quot;. Go back to Home and pick one.
+            </Text>
+          </View>
+        )}
+        <FloatingCartBar />
+      </View>
     </SafeAreaView>
   );
 }
@@ -144,6 +154,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#F1F5F9',
+  },
+  content: {
+    flex: 1,
   },
   centered: {
     flex: 1,
@@ -160,6 +173,10 @@ const styles = StyleSheet.create({
     paddingTop: 20,
     paddingBottom: 24,
     flexGrow: 1,
+  },
+  // Room for the floating bar so the last row can scroll above it.
+  listContentWithCartBar: {
+    paddingBottom: 100,
   },
   header: {
     marginBottom: 16,
