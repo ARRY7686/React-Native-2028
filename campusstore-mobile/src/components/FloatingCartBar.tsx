@@ -1,16 +1,14 @@
+import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useCart } from '@/context/CartContext';
 
 export default function FloatingCartBar() {
+  const router = useRouter();
   const { totalItems, totalAmount } = useCart();
 
   // Hidden completely when the cart is empty.
   if (totalItems === 0) return null;
-
-  const handleViewCart = () => {
-    console.log('View Cart pressed'); // replaced by navigation to /cart
-  };
 
   return (
     <View style={styles.bar}>
@@ -22,7 +20,7 @@ export default function FloatingCartBar() {
       </View>
       <Pressable
         style={styles.viewCart}
-        onPress={handleViewCart}
+        onPress={() => router.push('/cart')}
         accessibilityRole="button"
         accessibilityLabel="View cart"
       >
