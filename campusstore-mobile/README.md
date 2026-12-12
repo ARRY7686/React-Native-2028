@@ -233,3 +233,30 @@ type Product = { id: string; name: string; image: string; category_id: string; q
 | Back, tabs, search preview | All still work |
 
 **Known limitation:** product and category images are external Unsplash URLs. If one is blocked or removed, its card shows the grey placeholder background; update the URL in Supabase to fix it.
+
+## Class 5: Cart
+
+Built on top of A10 (this replaces the A10 ADD alert with a real in-memory cart).
+
+- **Cart context** (`src/context/CartContext.tsx`, provided once in `src/app/_layout.tsx`): `cartItems`, `addToCart`, `decrementQuantity`, `getProductCount`, plus `totalItems`, `totalAmount`, `removeFromCart` and `clearCart`. Counts never go to 0 or below: an item is dropped when its count reaches 0.
+- **ProductCard** shows ADD, then − count + controls, using the context directly (no `onAdd` prop).
+- **Floating cart bar** (`src/components/FloatingCartBar.tsx`): green bar on the category screen with "N item(s)", the total to two decimals and View Cart. It is hidden when the cart is empty, floats over the list as a sibling of the `FlatList` inside the bottom safe area, and the list gets extra bottom padding while it is visible so the last row is not covered.
+- **Cart screen** (`src/app/cart.tsx`, route `/cart`, title "My Cart"): a `FlatList` keyed by product ID showing image, name, pack size, `₹price × count` and the line subtotal, then the unit count and cart total. An empty cart shows "Your cart is empty" with Start Shopping (`router.replace('/')`).
+
+**Derived state:** `totalItems` and `totalAmount` are not stored in `useState`. They are calculated with `reduce` from `cartItems` on every render, so they can never drift out of sync with the items.
+
+**Shared state:** there is one `CartProvider` at the root of the navigation stack. The category screens, the bar and the cart screen all call `useCart()` and read the same state, so going to `/cart` and back keeps the cart. Nothing is fetched from Supabase or passed in route params. The cart lives in memory only, so reloading the app empties it.
+
+| Test | Expected |
+|---|---|
+| Open a category with an empty cart | No bar |
+| ADD a product | Card shows 1; bar shows 1 item and its price |
+| + on that product | 2 items, total doubles |
+| ADD a product in another category | Bar shows the combined total |
+| View Cart | Both products with correct line totals and cart total |
+| Back | Counts and totals unchanged |
+| − to 0 on a product | It disappears from the cart |
+| Remove the last unit | Bar disappears |
+| Open `/cart` with an empty cart | Empty message; Start Shopping goes Home |
+| Scroll to the end of a category with the bar visible | Last row is above the bar |
+| Reload | Cart is empty (in-memory only) |
