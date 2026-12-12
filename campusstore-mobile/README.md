@@ -147,3 +147,11 @@ products: id (identity PK), name, category_id (FK -> category.id), quantity, pri
 - [`database/permissions.sql`](database/permissions.sql): `anon` and `authenticated` get `SELECT` only on both tables (all other privileges revoked), RLS stays on, and two SELECT policies allow all categories and only `is_available = true` products. Its verify queries show RLS, the policies and the privilege matrix.
 - [`database/api-tests.md`](database/api-tests.md): the Postman read requests, the denied no-op PATCH (expected 401 / `42501`), the `is_available` hide-and-restore test, and the exposure vs privileges vs policies explanation.
 - Only the project URL and publishable key are used by clients. No keys are committed.
+
+## Assignment 9: Live categories on Home
+
+- `utils/supabase.ts` creates the client from `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_KEY` (publishable key only). If either is missing the client is `null` and Home shows a readable configuration error.
+- Copy `.env.example` to `.env` and fill in your own values; `.env` is git-ignored. Restart with `npx expo start -c` after changing it.
+- `Category` now lives in `src/types/category.ts`.
+- Home fetches `id,name,image` from `category` once per mount in `useEffect`, converts IDs to strings for navigation, and ignores late responses after unmount. It shows loading, error and "No categories available yet." states, and still renders the same `CategoryCard` grid, search preview and navigation.
+- **Known limitation at this checkpoint:** the category screen still uses the local A5 product arrays. Their IDs `1`-`5` match the IDs a fresh `seed.sql` run generates. A10 removes them.

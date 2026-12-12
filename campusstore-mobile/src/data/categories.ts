@@ -1,8 +1,7 @@
-export type Category = {
-  id: string;
-  name: string;
-  image: string;
-};
+import type { Category } from '@/types/category';
+
+// TEMPORARY (A9): only the category screen still reads this array.
+// IDs '1'-'5' match the IDs a fresh seed.sql run generates. Removed in A10.
 
 export const categories: Category[] = [
   {

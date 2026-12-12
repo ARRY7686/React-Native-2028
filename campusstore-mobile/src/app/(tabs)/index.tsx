@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -12,11 +12,43 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import CategoryCard from '@/components/CategoryCard';
 import { BottomTabInset } from '@/constants/theme';
-import { categories, type Category } from '@/data/categories';
+import type { Category } from '@/types/category';
+import { supabase } from '../../../utils/supabase';
 
 export default function HomeScreen() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  // Fetch categories once when Home mounts.
+  useEffect(() => {
+    if (!supabase) {
+      setError('Supabase is not configured. Add your project URL and publishable key to .env.');
+      setLoading(false);
+      return;
+    }
+
+    let active = true; // ignore the response if the screen unmounted meanwhile
+    supabase
+      .from('category')
+      .select('id,name,image')
+      .order('id')
+      .then(({ data, error: requestError }) => {
+        if (!active) return;
+        if (requestError) {
+          setError(`Could not load categories: ${requestError.message}`);
+        } else {
+          setCategories((data ?? []).map((row) => ({ ...row, id: String(row.id) })));
+        }
+        setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const clearSearch = () => {
     setSearchQuery('');
@@ -92,6 +124,12 @@ export default function HomeScreen() {
           sessions: stationery, snacks, study gear, bottles and room
           essentials, all from your campus store.
         </Text>
+
+        {loading && <Text style={styles.statusText}>Loading categories...</Text>}
+        {!loading && !!error && <Text style={styles.errorText}>{error}</Text>}
+        {!loading && !error && categories.length === 0 && (
+          <Text style={styles.statusText}>No categories available yet.</Text>
+        )}
 
         <View style={styles.categoryGrid}>
           {categories.map((category) => (
@@ -212,6 +250,16 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: '#475569',
     marginTop: 6,
+  },
+  statusText: {
+    marginTop: 16,
+    fontSize: 14,
+    color: '#475569',
+  },
+  errorText: {
+    marginTop: 16,
+    fontSize: 14,
+    color: '#B91C1C',
   },
   categoryGrid: {
     flexDirection: 'row',
