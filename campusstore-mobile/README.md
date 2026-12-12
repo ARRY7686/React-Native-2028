@@ -141,3 +141,9 @@ products: id (identity PK), name, category_id (FK -> category.id), quantity, pri
 - Manual insertion: the Stationery category is added by hand in Table Editor first; the batch insert then skips it.
 - [`database/queries.sql`](database/queries.sql) answers the required questions (list, filter by category, ILIKE search, price < ₹100, sort, JOIN, LEFT JOIN count, targeted UPDATE), with the expected result under each query.
 - All images are HTTPS Unsplash photos. The app still uses the local arrays at this milestone.
+
+## Assignment 8: Read-only Data API
+
+- [`database/permissions.sql`](database/permissions.sql): `anon` and `authenticated` get `SELECT` only on both tables (all other privileges revoked), RLS stays on, and two SELECT policies allow all categories and only `is_available = true` products. Its verify queries show RLS, the policies and the privilege matrix.
+- [`database/api-tests.md`](database/api-tests.md): the Postman read requests, the denied no-op PATCH (expected 401 / `42501`), the `is_available` hide-and-restore test, and the exposure vs privileges vs policies explanation.
+- Only the project URL and publishable key are used by clients. No keys are committed.
