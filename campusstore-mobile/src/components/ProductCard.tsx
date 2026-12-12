@@ -1,13 +1,16 @@
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useCart } from '@/context/CartContext';
 import type { Product } from '@/types/product';
 
 type ProductCardProps = {
   product: Product;
-  onAdd: (product: Product) => void;
 };
 
-export default function ProductCard({ product, onAdd }: ProductCardProps) {
+export default function ProductCard({ product }: ProductCardProps) {
+  const { addToCart, decrementQuantity, getProductCount } = useCart();
+  const count = getProductCount(product.id);
+
   return (
     <View style={styles.card}>
       <View style={styles.imageContainer}>
@@ -24,14 +27,36 @@ export default function ProductCard({ product, onAdd }: ProductCardProps) {
       <Text style={styles.quantity}>{product.quantity}</Text>
       <View style={styles.priceRow}>
         <Text style={styles.price}>₹{product.price}</Text>
-        <Pressable
-          style={styles.addButton}
-          onPress={() => onAdd(product)}
-          accessibilityRole="button"
-          accessibilityLabel={`Add ${product.name}`}
-        >
-          <Text style={styles.addText}>ADD</Text>
-        </Pressable>
+        {count === 0 ? (
+          <Pressable
+            style={styles.addButton}
+            onPress={() => addToCart(product)}
+            accessibilityRole="button"
+            accessibilityLabel={`Add ${product.name} to cart`}
+          >
+            <Text style={styles.addText}>ADD</Text>
+          </Pressable>
+        ) : (
+          <View style={styles.stepper}>
+            <Pressable
+              style={styles.stepperButton}
+              onPress={() => decrementQuantity(product.id)}
+              accessibilityRole="button"
+              accessibilityLabel={`Decrease ${product.name} quantity`}
+            >
+              <Text style={styles.stepperText}>−</Text>
+            </Pressable>
+            <Text style={styles.stepperCount}>{count}</Text>
+            <Pressable
+              style={styles.stepperButton}
+              onPress={() => addToCart(product)}
+              accessibilityRole="button"
+              accessibilityLabel={`Increase ${product.name} quantity`}
+            >
+              <Text style={styles.stepperText}>+</Text>
+            </Pressable>
+          </View>
+        )}
       </View>
     </View>
   );
@@ -86,6 +111,28 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 5,
+  },
+  stepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#1E3A8A',
+    borderRadius: 8,
+  },
+  stepperButton: {
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+  },
+  stepperText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  stepperCount: {
+    minWidth: 16,
+    textAlign: 'center',
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
   addText: {
     fontSize: 13,

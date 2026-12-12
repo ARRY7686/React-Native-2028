@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ProductCard from '@/components/ProductCard';
@@ -83,10 +83,6 @@ export default function CategoryScreen() {
     gridItems.push({ key: 'empty-cell', product: null });
   }
 
-  const handleAdd = (product: Product) => {
-    Alert.alert('Coming soon', `Cart for ${product.name} is coming soon!`);
-  };
-
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
       <Stack.Screen options={{ title: category?.name ?? 'Category' }} />
@@ -117,7 +113,7 @@ export default function CategoryScreen() {
           }
           renderItem={({ item }) => (
             <View style={styles.productWrapper}>
-              {item.product && <ProductCard product={item.product} onAdd={handleAdd} />}
+              {item.product && <ProductCard product={item.product} />}
             </View>
           )}
           ListEmptyComponent={
