@@ -134,3 +134,10 @@ products: id (identity PK), name, category_id (FK -> category.id), quantity, pri
 - `price` is numeric with a `CHECK (price >= 0)`; `quantity` is the pack size text (`750 ml`), not stock.
 - The commented tests at the end of `schema.sql` (negative price, unknown category, missing image, deleting a used category) must all fail.
 - RLS is enabled with no write policies. The app still uses the local arrays at this milestone.
+
+## Assignment 7: Seed data and SQL
+
+- [`database/seed.sql`](database/seed.sql) inserts 5 categories and 15 products (3 per category, so every grid has an odd count). Category IDs come from a JOIN on the name, never from assumed sequential IDs. Re-running it does not duplicate rows (`ON CONFLICT` for categories, `NOT EXISTS` for products).
+- Manual insertion: the Stationery category is added by hand in Table Editor first; the batch insert then skips it.
+- [`database/queries.sql`](database/queries.sql) answers the required questions (list, filter by category, ILIKE search, price < ₹100, sort, JOIN, LEFT JOIN count, targeted UPDATE), with the expected result under each query.
+- All images are HTTPS Unsplash photos. The app still uses the local arrays at this milestone.
